@@ -1,6 +1,13 @@
 <?php
 // Gọi file header
 include 'header.php';
+// THÊM: Gọi file auth và kiểm tra đăng nhập
+include 'auth.php'; 
+require_login(); 
+
+// THÊM: Lấy role của người dùng hiện tại
+$user_role = $_SESSION['user_role'] ?? 'NHANVIEN'; 
+$is_admin = ($user_role === 'ADMIN');
 ?>
 
 <style>
@@ -114,14 +121,21 @@ main {
             <i class="fas fa-users"></i>
             <h3>Quản lý khách hàng</h3>
         </a>
+        
+        <?php if ($is_admin): ?>
         <a href="nhanvien.php" class="dashboard-card">
             <i class="fas fa-user-tie"></i>
             <h3>Quản lý nhân viên</h3>
         </a>
+        <?php endif; ?>
+
+        <?php if ($is_admin): ?>
         <a href="baocao.php" class="dashboard-card">
             <i class="fas fa-chart-line"></i>
             <h3>Báo cáo thống kê</h3>
         </a>
+        <?php endif; ?>
+        
         <a href="chamcong.php" class="dashboard-card">
             <i class="fas fa-clock"></i>
             <h3>Quản lý chấm công</h3>
@@ -134,10 +148,13 @@ main {
             <i class="fas fa-utensils"></i>
             <h3>Quản lý sử dụng dịch vụ</h3>
         </a>
-        <a href="bangluong.php" class="dashboard-card">
+
+        <?php if ($is_admin): ?>
+        <a href="quanlybangluong.php" class="dashboard-card">
             <i class="fas fa-money-check-dollar"></i>
             <h3>Quản lý bảng lương</h3>
         </a>
+        <?php endif; ?>
     </div>
 </main>
 

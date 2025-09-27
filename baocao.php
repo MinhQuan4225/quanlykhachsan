@@ -1,6 +1,9 @@
 <?php
 include 'header.php';
 include 'db.php';
+include 'auth.php'; // Gọi file auth
+require_login();    // Khóa trang, yêu cầu đăng nhập
+check_permission(['ADMIN']); // Chỉ ADMIN mới được vào
 
 // Xử lý lọc dữ liệu theo tháng, quý, năm
 $filter = 'all';

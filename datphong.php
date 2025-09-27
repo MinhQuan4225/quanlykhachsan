@@ -1,6 +1,9 @@
 <?php
 include 'header.php';
 include 'db.php';
+include 'auth.php'; // Gọi file auth
+require_login();    // Khóa trang, yêu cầu đăng nhập
+check_permission(['ADMIN', 'NHANVIEN']); // Cả 2 role đều được vào
 
 // Xử lý khi nhấn nút Đặt phòng (GIỮ NGUYÊN)
 if (isset($_POST['dat_phong'])) {

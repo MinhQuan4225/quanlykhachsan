@@ -1,6 +1,17 @@
 <?php
 include 'header.php';
 include 'db.php';
+include 'auth.php'; // Gọi file auth
+
+// 1. ÁP DỤNG CƠ CHẾ KHÓA TRUY CẬP VÀ PHÂN QUYỀN TRANG
+require_login(); // Khóa trang, yêu cầu đăng nhập
+// Cho phép cả ADMIN và NHANVIEN truy cập trang này (nhưng NHANVIEN bị giới hạn chức năng bên dưới)
+check_permission(['ADMIN', 'NHANVIEN']); 
+
+// Lấy role của người dùng hiện tại để dùng trong logic kiểm tra bên dưới
+$user_role = $_SESSION['user_role'] ?? 'NHANVIEN'; 
+$is_admin = ($user_role === 'ADMIN');
+// ----------------------------------------------------
 
 // Cấu hình bảng và cột
 $table = 'nhanvien';
@@ -15,6 +26,13 @@ $email_col = 'email';
 
 // Xử lý thêm nhân viên
 if (isset($_POST['them'])) {
+    // 2. KIỂM TRA QUYỀN HẠN TRƯỚC KHI THỰC HIỆN THAO TÁC THÊM
+    if (!$is_admin) {
+        echo "<script>alert('Bạn không có quyền Thêm nhân viên!');window.location='nhanvien.php';</script>";
+        exit;
+    }
+    // ------------------------------------------------------------------
+
     $tai_khoan = (int)$_POST[$tai_khoan_col];
     $ten = $_POST[$name_col];
     $chucvu = $_POST[$role_col];
@@ -39,6 +57,13 @@ if (isset($_POST['them'])) {
 
 // Xử lý cập nhật nhân viên
 if (isset($_POST['luu'])) {
+    // 2. KIỂM TRA QUYỀN HẠN TRƯỚC KHI THỰC HIỆN THAO TÁC SỬA (LƯU)
+    if (!$is_admin) {
+        echo "<script>alert('Bạn không có quyền Sửa nhân viên!');window.location='nhanvien.php';</script>";
+        exit;
+    }
+    // ------------------------------------------------------------------
+
     $id = (int)$_POST[$id_col];
     $ten = $_POST[$name_col];
     $chucvu = $_POST[$role_col];
@@ -69,6 +94,7 @@ $search = '';
 $where = '';
 $params = [];
 if (isset($_POST['timkiem'])) {
+    // NHANVIEN được phép tìm kiếm (Không cần check quyền)
     $search = $_POST['search'];
     $where = "WHERE `$name_col` LIKE ? OR `$role_col` LIKE ? OR `$phone_col` LIKE ? OR `$email_col` LIKE ?";
     $params = ['ssss', '%' . $search . '%', '%' . $search . '%', '%' . $search . '%', '%' . $search . '%'];
@@ -88,19 +114,24 @@ if ($result === false) {
     include 'footer.php'; exit;
 }
 
-$edit_id = isset($_GET['edit']) ? $_GET['edit'] : null;
+// Chỉ ADMIN mới được lấy dữ liệu để sửa
+$edit_id = null;
 $edit_data = null;
-if ($edit_id) {
-    $stmt_edit = $conn->prepare("SELECT * FROM `$table` WHERE `$id_col`=?");
-    $stmt_edit->bind_param("i", $edit_id);
-    $stmt_edit->execute();
-    $edit_data = $stmt_edit->get_result()->fetch_assoc();
-    $stmt_edit->close();
+if ($is_admin && isset($_GET['edit'])) { 
+    $edit_id = $_GET['edit'];
+    if ($edit_id) {
+        $stmt_edit = $conn->prepare("SELECT * FROM `$table` WHERE `$id_col`=?");
+        $stmt_edit->bind_param("i", $edit_id);
+        $stmt_edit->execute();
+        $edit_data = $stmt_edit->get_result()->fetch_assoc();
+        $stmt_edit->close();
+    }
 }
 ?>
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <style>
+    /* ... CSS giữ nguyên ... */
     body {
         font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         background-color: #f4f7f9;
@@ -275,7 +306,7 @@ if ($edit_id) {
         </form>
     </div>
 
-    <!-- Form thêm/sửa nhân viên -->
+    <?php if ($is_admin): ?>
     <div class="form-box">
         <h3><?= $edit_data ? '<i class="fas fa-user-edit"></i> Chỉnh sửa nhân viên #' . htmlspecialchars($edit_data[$id_col]) : '<i class="fas fa-user-plus"></i> Thêm Nhân viên Mới' ?></h3>
         <form method="post">
@@ -301,8 +332,12 @@ if ($edit_id) {
             </div>
         </form>
     </div>
-
-    <!-- Bảng danh sách nhân viên -->
+    <?php else: ?>
+        <div class="form-box" style="border-left: 5px solid #ffc107;">
+            <h3 style="color: #ffc107;"><i class="fas fa-info-circle"></i> Thông báo</h3>
+            <p>Chức năng Thêm và Chỉnh sửa Nhân viên chỉ dành cho tài khoản có quyền **ADMIN**.</p>
+        </div>
+    <?php endif; ?>
     <table>
         <thead>
             <tr>
@@ -330,8 +365,12 @@ if ($edit_id) {
                     <td><?= htmlspecialchars($row[$phone_col]) ?></td>
                     <td><?= htmlspecialchars($row[$email_col]) ?></td>
                     <td class="action-links">
+                        <?php if ($is_admin): ?>
                         <a href="?edit=<?= htmlspecialchars($row[$id_col]) ?>" class="edit-btn"><i class="fas fa-edit"></i> Sửa</a>
-                    </td>
+                        <?php else: ?>
+                        <span>(Xem)</span>
+                        <?php endif; ?>
+                        </td>
                 </tr>
                 <?php } ?>
             <?php else: ?>

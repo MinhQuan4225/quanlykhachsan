@@ -1,12 +1,14 @@
 <?php
 include 'db.php';
+// Bắt đầu session ở đầu file
 session_start();
 
 $error = '';
 
-// Kiểm tra nếu người dùng đã đăng nhập, chuyển hướng về trang báo cáo
-if (isset($_SESSION['user_name'])) {
-    header("Location: baocao.php");
+// Kiem tra neu nguoi dung da dang nhap (user_id là biến chuẩn)
+if (isset($_SESSION['user_id'])) {
+    // Nếu ĐÃ đăng nhập, chuyển hướng thẳng đến index.php và THOÁT
+    header("Location: index.php");
     exit();
 }
 
@@ -14,8 +16,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $username = $_POST['username'];
     $password = $_POST['password'];
 
-    // Lấy thông tin tài khoản từ cơ sở dữ liệu
-    $stmt = $conn->prepare("SELECT password, username FROM taikhoan WHERE username = ?");
+    // Lấy thông tin tài khoản và ROLE từ cơ sở dữ liệu
+    $stmt = $conn->prepare("SELECT id_taikhoan, password, username, role FROM taikhoan WHERE username = ?");
     if ($stmt) {
         $stmt->bind_param("s", $username);
         $stmt->execute();
@@ -23,12 +25,19 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         if ($result->num_rows > 0) {
             $user = $result->fetch_assoc();
-            // So sánh mật khẩu trực tiếp.
-            // Lưu ý: Trong môi trường thực tế, nên mã hóa mật khẩu khi lưu vào DB bằng password_hash()
-            // và sử dụng password_verify() để kiểm tra, thay vì so sánh trực tiếp.
+            
+            // So sánh mật khẩu trực tiếp (Lưu ý về bảo mật)
             if ($password === $user['password']) {
+                // Đăng nhập thành công: Lưu ID, Tên và ROLE vào SESSION
+                $_SESSION['user_id'] = $user['id_taikhoan'];
                 $_SESSION['user_name'] = $user['username'];
-                header("Location: baocao.php");
+                $_SESSION['user_role'] = $user['role']; // 'ADMIN' hoặc 'NHANVIEN'
+                
+                // THÊM: Biến này là biến bạn đang dùng để kiểm tra trong auth.php
+                $_SESSION['logged_in'] = true; 
+                
+                // CHUYỂN HƯỚNG VỀ TRANG CHỦ (index.php) sau khi đăng nhập thành công
+                header("Location: index.php"); 
                 exit();
             } else {
                 $error = "Mật khẩu không đúng.";

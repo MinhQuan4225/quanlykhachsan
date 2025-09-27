@@ -1,10 +1,9 @@
 <?php
-// Tên file: quanlybangluong.php
-
-// Gọi file header và kết nối cơ sở dữ liệu
-// *Lưu ý: Bạn phải đảm bảo 2 file này tồn tại và có đường dẫn chính xác*
 include 'header.php';
 include 'db.php'; // File này chứa biến $conn để kết nối CSDL
+include 'auth.php'; // Gọi file auth
+require_login();    // Khóa trang, yêu cầu đăng nhập
+check_permission(['ADMIN', 'NHANVIEN']); // Cả 2 role đều được vào
 
 // Cấu hình để báo cáo ngoại lệ
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
